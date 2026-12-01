@@ -7,7 +7,7 @@
   "firstLineRegex": ["^Traceback \\(most recent call last\\):"],
   "fileTypes": ["pytb"],
   "treeSitter": {
-    "parserSource": "github:lumine-code/tree-sitter-log#1c5ed4449e08a3d240e23c40842f08bd0f2ad61d",
+    "parserSource": "github:lumine-code/tree-sitter-log#2b658f1b23c7a7bcaa09fdee945bb542420425d9",
     "wasmBuildTool": "tree-sitter-cli#v0.27.2",
     "grammar": "log.wasm",
     "highlightsQuery": "python-traceback-highlights.scm",

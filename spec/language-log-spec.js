@@ -102,6 +102,27 @@ describe("Log Tree-sitter grammar family", () => {
     expect(scopesAt(headers.length, 0)).not.toContain("keyword.other.log.log-error");
   });
 
+  it("keeps generic severities separate from numeric and hexadecimal text", async () => {
+    const lines = [
+      "42:ERROR connection lost",
+      "abc:DEBUG connecting",
+      "a:FATAL stopped",
+      "man-db:amd64",
+      "A::F",
+    ];
+    const editor = await lumine.workspace.open("generic-severity.log");
+    editor.setText(lines.join("\n"));
+    await editor.languageMode.ready;
+
+    const scopes = (row, text) =>
+      editor.scopeDescriptorForBufferPosition([row, lines[row].indexOf(text)]).getScopesArray();
+    expect(scopes(0, "ERROR")).toContain("keyword.other.log.log-error");
+    expect(scopes(1, "DEBUG")).toContain("keyword.other.log.log-debug");
+    expect(scopes(2, "FATAL")).toContain("keyword.other.log.log-error");
+    expect(scopes(3, "db")).not.toContain("constant.numeric.log");
+    expect(scopes(4, "A::F")).toContain("constant.numeric.log");
+  });
+
   it("keeps TeX quotes line-bound and highlights LaTeX log records", async () => {
     const editor = await lumine.workspace.open("latex-regression.log");
     const lines = [
