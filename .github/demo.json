@@ -2,7 +2,7 @@
   "title": "language-log",
   "description": "Log syntax highlighting at the default editor font size.",
   "recordedOn": "2026-12-01",
-  "sourceRevision": "0788b58dd37691228ccff5f1ecdeaff0ed997364",
+  "sourceRevision": "aad31d858d7743e2cc34c32794b775d8deb91cbd",
   "themeSourceRevision": "21e6e204b7f2199f90e8a7e98c4c6f21e8391c47",
   "mode": "normal",
   "fontSettings": "default",
@@ -24,17 +24,17 @@
   "privacy": { "version": 1, "location": "workspace-scratch", "textChecked": true },
   "sources": {
     "editor": {
-      "revision": "edb6418103dc26ba842dd6a720ce2e0e598a3e74",
+      "revision": "d80d8df97a1832eaf2f0b70e6ea76fd8d617b90b",
       "dirty": false,
       "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "package": {
-      "revision": "0788b58dd37691228ccff5f1ecdeaff0ed997364",
+      "revision": "aad31d858d7743e2cc34c32794b775d8deb91cbd",
       "dirty": false,
       "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "language-log": {
-      "revision": "0788b58dd37691228ccff5f1ecdeaff0ed997364",
+      "revision": "aad31d858d7743e2cc34c32794b775d8deb91cbd",
       "dirty": false,
       "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
@@ -56,7 +56,7 @@
       "label": "Log syntax highlighting at the default editor font size.",
       "width": 1100,
       "height": 516,
-      "sha256": "d63c6e6c13a105ed66620206bd309560fc73ef2bd458d423ffccaac781243e56"
+      "sha256": "42e2d4db48669c55a07a7544c9762fee8b8748dd3d4ebae770ca898a3320d8d9"
     }
   ]
 }
