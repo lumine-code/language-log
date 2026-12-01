@@ -8,7 +8,7 @@
   "contentRegex": "^Testsuite:",
   "fileTypes": ["txt"],
   "treeSitter": {
-    "parserSource": "github:Tudyx/tree-sitter-log#62cfe307e942af3417171243b599cc7deac5eab9",
+    "parserSource": "github:lumine-code/tree-sitter-log#1c5ed4449e08a3d240e23c40842f08bd0f2ad61d",
     "wasmBuildTool": "tree-sitter-cli#v0.27.2",
     "grammar": "log.wasm",
     "highlightsQuery": "junit-report-highlights.scm",

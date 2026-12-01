@@ -74,38 +74,32 @@ describe("Log Tree-sitter grammar family", () => {
 
   it("highlights Chromium log headers without absorbing the severity", async () => {
     const editor = await lumine.workspace.open("chromium.log");
-    editor.setText(
-      "[0620/092918.288:ERROR:registration_protocol_win.cc(108)] CreateFile failed (0x2)\n" +
-        "RROR is ordinary text without the Chromium timestamp prefix\n",
-    );
+    const headers = [
+      ["[0620/092918.288:ERROR:sample.cc(108)] Failed (0x2)", "ERROR", "error"],
+      ["[0620/092918.288:FATAL:sample.cc:108] Failed", "FATAL", "error"],
+      ["[gpu:1234:5678:0620/092918.288123:888:ERROR:sample.cc:108] Failed", "ERROR", "error"],
+      ["[0620/092918.288123:VERBOSE1:sample.cc:108] Started", "VERBOSE1", "verbose"],
+    ];
+    editor.setText([...headers.map(([line]) => line), "RROR is ordinary text", ""].join("\n"));
     await editor.languageMode.ready;
 
-    for (const column of [17, 21]) {
-      expect(editor.scopeDescriptorForBufferPosition([0, column]).getScopesArray()).toContain(
-        "keyword.other.log.log-error",
-      );
+    const scopesAt = (row, column) =>
+      editor.scopeDescriptorForBufferPosition([row, column]).getScopesArray();
+    for (const [row, [line, level, scope]] of headers.entries()) {
+      const start = line.indexOf(level);
+      const time = line.indexOf("0620/");
+      expect(scopesAt(row, start)).toContain(`keyword.other.log.log-${scope}`);
+      expect(scopesAt(row, start + level.length - 1)).toContain(`keyword.other.log.log-${scope}`);
+      expect(scopesAt(row, time)).toContain("constant.other.timestamp.log");
+      expect(scopesAt(row, line.indexOf(":", time) - 1)).toContain("constant.other.timestamp.log");
+      expect(scopesAt(row, time)).not.toContain("constant.numeric.log");
+      expect(scopesAt(row, line.indexOf("sample.cc"))).toContain("string.unquoted.filename.log");
+      expect(scopesAt(row, line.indexOf("108"))).toContain("constant.numeric.line-number.log");
     }
-    expect(editor.scopeDescriptorForBufferPosition([0, 1]).getScopesArray()).toContain(
-      "constant.other.timestamp.log",
-    );
-    expect(editor.scopeDescriptorForBufferPosition([0, 1]).getScopesArray()).not.toContain(
-      "constant.numeric.log",
-    );
-    expect(editor.scopeDescriptorForBufferPosition([0, 23]).getScopesArray()).toContain(
-      "string.unquoted.filename.log",
-    );
-    expect(editor.scopeDescriptorForBufferPosition([0, 52]).getScopesArray()).toContain(
-      "constant.numeric.line-number.log",
-    );
-    expect(editor.scopeDescriptorForBufferPosition([0, 79]).getScopesArray()).toContain(
-      "constant.numeric.log",
-    );
-    expect(editor.scopeDescriptorForBufferPosition([0, 79]).getScopesArray()).not.toContain(
-      "constant.numeric.line-number.log",
-    );
-    expect(editor.scopeDescriptorForBufferPosition([1, 0]).getScopesArray()).not.toContain(
-      "keyword.other.log.log-error",
-    );
+    const hexadecimal = headers[0][0].indexOf("0x2");
+    expect(scopesAt(0, hexadecimal)).toContain("constant.numeric.log");
+    expect(scopesAt(0, hexadecimal)).not.toContain("constant.numeric.line-number.log");
+    expect(scopesAt(headers.length, 0)).not.toContain("keyword.other.log.log-error");
   });
 
   it("keeps TeX quotes line-bound and highlights LaTeX log records", async () => {
