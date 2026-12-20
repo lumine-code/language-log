@@ -8,7 +8,7 @@
   "fileTypes": ["pytb"],
   "treeSitter": {
     "parserSource": "github:lumine-code/tree-sitter-log#2b658f1b23c7a7bcaa09fdee945bb542420425d9",
-    "wasmBuildTool": "tree-sitter-cli#v0.27.2",
+    "wasmBuildTool": "tree-sitter-cli#v0.27.3",
     "grammar": "log.wasm",
     "highlightsQuery": "python-traceback-highlights.scm",
     "injectionsQuery": "python-traceback-injections.scm"
