@@ -142,6 +142,91 @@ describe("Log Tree-sitter grammar family", () => {
     assert.ok(scopes(4, "A::F").includes("constant.numeric.log"));
   });
 
+  it("keeps signed SOFiSTiK results, labels and units separate in fixed-width tables", async () => {
+    const lines = [
+      "Shrinkage Values *10^-6",
+      "Grp Mat h-0 ts t-eff ϕ-eff ε-cs",
+      "[mm] [d] t[d] RH[%] T[°C] [kN/m²] [N/mm^2] [Ec/Ecm]",
+      "1 2 75.0 3 - - -156. -77.6 +156. 156.",
+      "-.25 +.5 1.25E+03 -2.D-04 3.00-4.00 1.05¹",
+      "DEBUG [warn] ERROR 12/26/26",
+    ];
+    const editor = await lumine.workspace.open("results.lst");
+    editor.setText(lines.join("\r\n"));
+    await editor.whenGrammarSettled();
+    assert.equal(editor.getGrammar().scopeName, "text.sofistik-output");
+    const root = editor.getSyntaxNodeAtBufferPosition([0, 0], (node) => !node.parent);
+    assert.equal(root.hasError, false);
+
+    const scopesAt = (row, column) =>
+      editor.scopeDescriptorForBufferPosition([row, column]).getScopesArray();
+    const checkTokens = (type, scope, expected) => {
+      const nodes = root.descendantsOfType(type);
+      assert.deepEqual(
+        nodes.map((node) => node.text),
+        expected,
+      );
+      for (const { startPosition, endPosition, text } of nodes) {
+        for (let column = startPosition.column; column < endPosition.column; column++) {
+          assert.ok(scopesAt(startPosition.row, column).includes(scope), text);
+        }
+      }
+    };
+    const numeric = "constant.numeric.sofistik-output";
+    checkTokens("number", numeric, [
+      "10^-6",
+      "1",
+      "2",
+      "75.0",
+      "3",
+      "-156.",
+      "-77.6",
+      "+156.",
+      "156.",
+      "-.25",
+      "+.5",
+      "1.25E+03",
+      "-2.D-04",
+      "3.00",
+      "-4.00",
+      "1.05",
+    ]);
+    checkTokens("unit", "keyword.other.unit.sofistik-output", [
+      "[mm]",
+      "[d]",
+      "[d]",
+      "[%]",
+      "[°C]",
+      "[kN/m²]",
+      "[N/mm^2]",
+      "[Ec/Ecm]",
+    ]);
+    checkTokens("footnote", "constant.character.footnote.sofistik-output", ["¹"]);
+    checkTokens("debug", "support.constant.log-level.debug.sofistik-output", ["DEBUG"]);
+    checkTokens("year_month_day", "constant.other.date.sofistik-output", ["12/26/26"]);
+    assert.deepEqual(
+      root
+        .descendantsOfType("word")
+        .filter((node) => node.startPosition.row === 1)
+        .map((node) => node.text),
+      lines[1].split(" "),
+    );
+    assert.ok(!scopesAt(1, lines[1].indexOf("0")).includes(numeric));
+    assert.ok(!scopesAt(3, lines[3].indexOf("-")).includes(numeric));
+  });
+
+  it("preserves the short debug tag in generic logs", async () => {
+    const editor = await lumine.workspace.open("debug.log");
+    editor.setText("[d] connection opened");
+    await editor.whenGrammarSettled();
+    assert.ok(
+      editor
+        .scopeDescriptorForBufferPosition([0, 1])
+        .getScopesArray()
+        .includes("keyword.other.log.log-debug"),
+    );
+  });
+
   it("keeps TeX quotes line-bound and highlights LaTeX log records", async () => {
     const editor = await lumine.workspace.open("latex-regression.log");
     const lines = [
@@ -496,30 +581,16 @@ describe("Log Tree-sitter grammar family", () => {
     const grammars = VARIANTS.map(({ scopeName }) =>
       lumine.grammars.grammarForScopeName(scopeName),
     );
-    const wasmPaths = new Set(
-      grammars.map((grammar) => fs.realpathSync(grammar.treeSitterGrammarPath)),
-    );
-    const sharedWasmPath = fs.realpathSync(path.join(__dirname, "../..", "grammars", "log.wasm"));
-    const latexWasmPath = fs.realpathSync(
-      path.join(__dirname, "../..", "grammars", "plain-text.wasm"),
-    );
-
-    assert.deepEqual(wasmPaths, new Set([sharedWasmPath, latexWasmPath]));
-    assert.equal(fs.existsSync(sharedWasmPath), true);
-    assert.equal(fs.existsSync(latexWasmPath), true);
-    assert.equal(
-      grammars
-        .filter((grammar) => grammar.scopeName !== "text.log.latex")
-        .every((grammar) => fs.realpathSync(grammar.treeSitterGrammarPath) === sharedWasmPath),
-      true,
-    );
-    assert.equal(
-      fs.realpathSync(
-        grammars.find((grammar) => grammar.scopeName === "text.log.latex").treeSitterGrammarPath,
-      ),
-      latexWasmPath,
-    );
+    const dedicated = {
+      "text.log.latex": "plain-text.wasm",
+      "text.sofistik-output": "sofistik-output.wasm",
+    };
     for (const grammar of grammars) {
+      const asset = dedicated[grammar.scopeName] ?? "log.wasm";
+      assert.equal(
+        fs.realpathSync(grammar.treeSitterGrammarPath),
+        fs.realpathSync(path.join(__dirname, "../..", "grammars", asset)),
+      );
       assert.ok(await grammar.getQuery("highlightsQuery"));
     }
     const latex = grammars.find((grammar) => grammar.scopeName === "text.log.latex");

@@ -8,7 +8,8 @@ Log levels are marked with the `keyword.other.log.log-*` scopes, which the `log-
 
 - **Grammars**: provides Tree-sitter grammars for generic logs and specialized output formats.
 - **Formats**: handles generic logs, Chromium logs, JUnit reports, LaTeX logs, Python tracebacks, and SOFiSTiK output.
-- **Parser assets**: uses line-oriented parsing for LaTeX and shares [one log parser](https://github.com/lumine-code/tree-sitter-log) across the other formats.
+- **SOFiSTiK output**: recognizes signed table values, bracketed units and footnotes in `.lst`, `.erg`, `.prt` and `.urs` reports.
+- **Parser assets**: uses separate parsers for LaTeX and SOFiSTiK and shares [one log parser](https://github.com/lumine-code/tree-sitter-log) across the other formats.
 - **Log levels**: colors verbose, info, debug, warning, and error lines apart from the rest.
 - **Timestamps**: recognizes the timestamp of a line across the supported formats.
 - **Soft wrap**: turns soft wrap off for log files, so one entry stays one line.

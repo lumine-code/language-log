@@ -6,6 +6,8 @@
 (year_month_day) @constant.other.date.sofistik-output
 (time) @constant.other.time.sofistik-output
 (number) @constant.numeric.sofistik-output
+(unit) @keyword.other.unit.sofistik-output
+(footnote) @constant.character.footnote.sofistik-output
 (string_literal) @string.quoted.sofistik-output
 (constant) @constant.language.sofistik-output
 
