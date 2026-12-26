@@ -1,3 +1,5 @@
+const { describe, beforeEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
 
@@ -50,25 +52,40 @@ describe("Log Tree-sitter grammar family", () => {
   });
 
   it("selects the grammar and preserves log-filter severity scopes", async () => {
-    const editor = await lumine.workspace.open(path.join(__dirname, "fixtures", "sample.log"));
+    const editor = await lumine.workspace.open(
+      path.join(__dirname, "../../spec/fixtures", "sample.log"),
+    );
     const languageMode = editor.getBuffer().getLanguageMode();
     await languageMode.ready;
 
-    expect(editor.getGrammar().scopeName).toBe("source.log");
-    expect(editor.getSyntaxNodeAtBufferPosition([0, 0], (node) => !node.parent).hasError).toBe(
+    assert.equal(editor.getGrammar().scopeName, "source.log");
+    assert.equal(
+      editor.getSyntaxNodeAtBufferPosition([0, 0], (node) => !node.parent).hasError,
       false,
     );
-    expect(editor.scopeDescriptorForBufferPosition([0, 25]).getScopesArray()).toContain(
-      "keyword.other.log.log-info",
+    assert.ok(
+      editor
+        .scopeDescriptorForBufferPosition([0, 25])
+        .getScopesArray()
+        .includes("keyword.other.log.log-info"),
     );
-    expect(editor.scopeDescriptorForBufferPosition([4, 25]).getScopesArray()).toContain(
-      "keyword.other.log.log-warning",
+    assert.ok(
+      editor
+        .scopeDescriptorForBufferPosition([4, 25])
+        .getScopesArray()
+        .includes("keyword.other.log.log-warning"),
     );
-    expect(editor.scopeDescriptorForBufferPosition([5, 25]).getScopesArray()).toContain(
-      "keyword.other.log.log-error",
+    assert.ok(
+      editor
+        .scopeDescriptorForBufferPosition([5, 25])
+        .getScopesArray()
+        .includes("keyword.other.log.log-error"),
     );
-    expect(editor.scopeDescriptorForBufferPosition([0, 2]).getScopesArray()).toContain(
-      "constant.other.date.log",
+    assert.ok(
+      editor
+        .scopeDescriptorForBufferPosition([0, 2])
+        .getScopesArray()
+        .includes("constant.other.date.log"),
     );
   });
 
@@ -88,18 +105,20 @@ describe("Log Tree-sitter grammar family", () => {
     for (const [row, [line, level, scope]] of headers.entries()) {
       const start = line.indexOf(level);
       const time = line.indexOf("0620/");
-      expect(scopesAt(row, start)).toContain(`keyword.other.log.log-${scope}`);
-      expect(scopesAt(row, start + level.length - 1)).toContain(`keyword.other.log.log-${scope}`);
-      expect(scopesAt(row, time)).toContain("constant.other.timestamp.log");
-      expect(scopesAt(row, line.indexOf(":", time) - 1)).toContain("constant.other.timestamp.log");
-      expect(scopesAt(row, time)).not.toContain("constant.numeric.log");
-      expect(scopesAt(row, line.indexOf("sample.cc"))).toContain("string.unquoted.filename.log");
-      expect(scopesAt(row, line.indexOf("108"))).toContain("constant.numeric.line-number.log");
+      assert.ok(scopesAt(row, start).includes(`keyword.other.log.log-${scope}`));
+      assert.ok(scopesAt(row, start + level.length - 1).includes(`keyword.other.log.log-${scope}`));
+      assert.ok(scopesAt(row, time).includes("constant.other.timestamp.log"));
+      assert.ok(
+        scopesAt(row, line.indexOf(":", time) - 1).includes("constant.other.timestamp.log"),
+      );
+      assert.ok(!scopesAt(row, time).includes("constant.numeric.log"));
+      assert.ok(scopesAt(row, line.indexOf("sample.cc")).includes("string.unquoted.filename.log"));
+      assert.ok(scopesAt(row, line.indexOf("108")).includes("constant.numeric.line-number.log"));
     }
     const hexadecimal = headers[0][0].indexOf("0x2");
-    expect(scopesAt(0, hexadecimal)).toContain("constant.numeric.log");
-    expect(scopesAt(0, hexadecimal)).not.toContain("constant.numeric.line-number.log");
-    expect(scopesAt(headers.length, 0)).not.toContain("keyword.other.log.log-error");
+    assert.ok(scopesAt(0, hexadecimal).includes("constant.numeric.log"));
+    assert.ok(!scopesAt(0, hexadecimal).includes("constant.numeric.line-number.log"));
+    assert.ok(!scopesAt(headers.length, 0).includes("keyword.other.log.log-error"));
   });
 
   it("keeps generic severities separate from numeric and hexadecimal text", async () => {
@@ -116,11 +135,11 @@ describe("Log Tree-sitter grammar family", () => {
 
     const scopes = (row, text) =>
       editor.scopeDescriptorForBufferPosition([row, lines[row].indexOf(text)]).getScopesArray();
-    expect(scopes(0, "ERROR")).toContain("keyword.other.log.log-error");
-    expect(scopes(1, "DEBUG")).toContain("keyword.other.log.log-debug");
-    expect(scopes(2, "FATAL")).toContain("keyword.other.log.log-error");
-    expect(scopes(3, "db")).not.toContain("constant.numeric.log");
-    expect(scopes(4, "A::F")).toContain("constant.numeric.log");
+    assert.ok(scopes(0, "ERROR").includes("keyword.other.log.log-error"));
+    assert.ok(scopes(1, "DEBUG").includes("keyword.other.log.log-debug"));
+    assert.ok(scopes(2, "FATAL").includes("keyword.other.log.log-error"));
+    assert.ok(!scopes(3, "db").includes("constant.numeric.log"));
+    assert.ok(scopes(4, "A::F").includes("constant.numeric.log"));
   });
 
   it("keeps TeX quotes line-bound and highlights LaTeX log records", async () => {
@@ -158,79 +177,79 @@ describe("Log Tree-sitter grammar family", () => {
 
     const scopesFor = (row, needle, offset = 0) => {
       const column = lines[row].indexOf(needle);
-      expect(column).not.toBe(-1);
+      assert.notEqual(column, -1);
       return editor.scopeDescriptorForBufferPosition([row, column + offset]).getScopesArray();
     };
 
-    expect(editor.getGrammar().scopeName).toBe("text.log.latex");
-    expect(editor.getSyntaxNodeAtBufferPosition([0, 0], (node) => !node.parent).hasError).toBe(
+    assert.equal(editor.getGrammar().scopeName, "text.log.latex");
+    assert.equal(
+      editor.getSyntaxNodeAtBufferPosition([0, 0], (node) => !node.parent).hasError,
       false,
     );
     const root = editor.getSyntaxNodeAtBufferPosition([0, 0], (node) => node.parent == null);
-    expect(root.descendantsOfType("string_literal")).toEqual([]);
+    assert.deepEqual(root.descendantsOfType("string_literal"), []);
 
-    expect(scopesFor(0, "3.141")).toContain("constant.other.version.log.latex");
-    expect(scopesFor(0, "8 JAN 2026")).toContain("constant.other.date.log.latex");
-    expect(scopesFor(0, "20:49")).toContain("constant.other.time.log.latex");
-    expect(scopesFor(1, "C:\\Users")).toContain("string.unquoted.path.log.latex");
-    expect(scopesFor(2, "Package:")).toContain("keyword.other.label.log.latex");
-    expect(scopesFor(2, "2023/12/11")).toContain("constant.other.date.log.latex");
-    expect(scopesFor(2, "v2.12a")).toContain("constant.other.version.log.latex");
-    expect(scopesFor(2, "tabularx'", 2)).toContain("string.quoted.single.log.latex");
-    expect(scopesFor(3, "precision")).toContain("variable.other.control-sequence.log.latex");
-    expect(scopesFor(3, "=")).toContain("keyword.operator.assignment.log.latex");
-    expect(scopesFor(3, "\\count")).toContain("support.type.register.log.latex");
-    expect(scopesFor(3, "385")).toContain("constant.numeric.register.log.latex");
-    expect(scopesFor(3, "precision")).not.toContain("string.quoted.single.log.latex");
-    expect(scopesFor(4, "LaTeX Font")).toContain("support.type.log.latex");
-    expect(scopesFor(4, "Info")).toContain("comment.block.documentation.log.latex");
-    expect(scopesFor(4, "lmex10")).toContain("string.quoted.single.log.latex");
-    expect(scopesFor(5, "12")).toContain("constant.numeric.font-size.log.latex");
-    expect(scopesFor(5, "330")).toContain("constant.numeric.line-number.log.latex");
-    expect(scopesFor(5, "Font")).not.toContain("string.quoted.single.log.latex");
-    expect(scopesFor(6, "\\GenericWarning")).toContain("support.function.log.latex");
-    expect(scopesFor(7, "Warning")).toContain("invalid.deprecated.log.latex");
-    expect(scopesFor(8, "GenericWarning")).not.toContain("invalid.deprecated.log.latex");
-    expect(scopesFor(9, "!")).toContain("invalid.illegal.log.latex");
-    expect(scopesFor(9, "Error")).toContain("invalid.illegal.log.latex");
-    expect(scopesFor(10, "GenericError")).not.toContain("invalid.illegal.log.latex");
-    expect(scopesFor(11, "Overfull")).toContain("keyword.control.hyphenation.log.latex");
-    expect(scopesFor(12, "Output written on")).toContain("keyword.other.summary.log.latex");
-    expect(scopesFor(13, "cmy")).toContain("string.quoted.single.log.latex");
-    expect(scopesFor(13, "cmy0")).toContain("string.quoted.single.log.latex");
-    expect(scopesFor(14, "mtcoffset")).toContain("string.quoted.double.log.latex");
-    expect(scopesFor(14, "-1.15em")).toContain("string.quoted.double.log.latex");
-    expect(scopesFor(15, "first")).toContain("string.quoted.single.log.latex");
-    expect(scopesFor(15, "second")).toContain("string.quoted.single.log.latex");
-    expect(scopesFor(16, "*geometry*")).toContain("keyword.other.package.log.latex");
-    expect(scopesFor(16, "driver")).toContain("variable.other.key.geometry.log.latex");
-    expect(scopesFor(16, "auto-detecting")).toContain("string.unquoted.value.geometry.log.latex");
-    expect(scopesFor(17, "*")).toContain("punctuation.definition.list.begin.log.latex");
-    expect(scopesFor(17, "driver")).toContain("variable.other.key.geometry.log.latex");
-    expect(scopesFor(17, ":")).toContain("punctuation.separator.key-value.geometry.log.latex");
-    expect(scopesFor(17, "pdftex")).toContain("string.unquoted.value.geometry.log.latex");
-    expect(scopesFor(18, "same size")).toContain("string.quoted.other.log.latex");
+    assert.ok(scopesFor(0, "3.141").includes("constant.other.version.log.latex"));
+    assert.ok(scopesFor(0, "8 JAN 2026").includes("constant.other.date.log.latex"));
+    assert.ok(scopesFor(0, "20:49").includes("constant.other.time.log.latex"));
+    assert.ok(scopesFor(1, "C:\\Users").includes("string.unquoted.path.log.latex"));
+    assert.ok(scopesFor(2, "Package:").includes("keyword.other.label.log.latex"));
+    assert.ok(scopesFor(2, "2023/12/11").includes("constant.other.date.log.latex"));
+    assert.ok(scopesFor(2, "v2.12a").includes("constant.other.version.log.latex"));
+    assert.ok(scopesFor(2, "tabularx'", 2).includes("string.quoted.single.log.latex"));
+    assert.ok(scopesFor(3, "precision").includes("variable.other.control-sequence.log.latex"));
+    assert.ok(scopesFor(3, "=").includes("keyword.operator.assignment.log.latex"));
+    assert.ok(scopesFor(3, "\\count").includes("support.type.register.log.latex"));
+    assert.ok(scopesFor(3, "385").includes("constant.numeric.register.log.latex"));
+    assert.ok(!scopesFor(3, "precision").includes("string.quoted.single.log.latex"));
+    assert.ok(scopesFor(4, "LaTeX Font").includes("support.type.log.latex"));
+    assert.ok(scopesFor(4, "Info").includes("comment.block.documentation.log.latex"));
+    assert.ok(scopesFor(4, "lmex10").includes("string.quoted.single.log.latex"));
+    assert.ok(scopesFor(5, "12").includes("constant.numeric.font-size.log.latex"));
+    assert.ok(scopesFor(5, "330").includes("constant.numeric.line-number.log.latex"));
+    assert.ok(!scopesFor(5, "Font").includes("string.quoted.single.log.latex"));
+    assert.ok(scopesFor(6, "\\GenericWarning").includes("support.function.log.latex"));
+    assert.ok(scopesFor(7, "Warning").includes("invalid.deprecated.log.latex"));
+    assert.ok(!scopesFor(8, "GenericWarning").includes("invalid.deprecated.log.latex"));
+    assert.ok(scopesFor(9, "!").includes("invalid.illegal.log.latex"));
+    assert.ok(scopesFor(9, "Error").includes("invalid.illegal.log.latex"));
+    assert.ok(!scopesFor(10, "GenericError").includes("invalid.illegal.log.latex"));
+    assert.ok(scopesFor(11, "Overfull").includes("keyword.control.hyphenation.log.latex"));
+    assert.ok(scopesFor(12, "Output written on").includes("keyword.other.summary.log.latex"));
+    assert.ok(scopesFor(13, "cmy").includes("string.quoted.single.log.latex"));
+    assert.ok(scopesFor(13, "cmy0").includes("string.quoted.single.log.latex"));
+    assert.ok(scopesFor(14, "mtcoffset").includes("string.quoted.double.log.latex"));
+    assert.ok(scopesFor(14, "-1.15em").includes("string.quoted.double.log.latex"));
+    assert.ok(scopesFor(15, "first").includes("string.quoted.single.log.latex"));
+    assert.ok(scopesFor(15, "second").includes("string.quoted.single.log.latex"));
+    assert.ok(scopesFor(16, "*geometry*").includes("keyword.other.package.log.latex"));
+    assert.ok(scopesFor(16, "driver").includes("variable.other.key.geometry.log.latex"));
+    assert.ok(scopesFor(16, "auto-detecting").includes("string.unquoted.value.geometry.log.latex"));
+    assert.ok(scopesFor(17, "*").includes("punctuation.definition.list.begin.log.latex"));
+    assert.ok(scopesFor(17, "driver").includes("variable.other.key.geometry.log.latex"));
+    assert.ok(scopesFor(17, ":").includes("punctuation.separator.key-value.geometry.log.latex"));
+    assert.ok(scopesFor(17, "pdftex").includes("string.unquoted.value.geometry.log.latex"));
+    assert.ok(scopesFor(18, "same size").includes("string.quoted.other.log.latex"));
     for (const value of ["71.13188pt", "455.24411pt"]) {
-      expect(scopesFor(19, value)).toContain("constant.numeric.dimension.log.latex");
+      assert.ok(scopesFor(19, value).includes("constant.numeric.dimension.log.latex"));
     }
-    expect(scopesFor(20, "paperwidth")).toContain("variable.other.control-sequence.log.latex");
-    expect(scopesFor(20, "=")).toContain("keyword.operator.assignment.log.latex");
-    expect(scopesFor(20, "597.50787pt")).toContain("constant.numeric.dimension.log.latex");
-    expect(scopesFor(21, "footins")).toContain("variable.other.control-sequence.log.latex");
+    assert.ok(scopesFor(20, "paperwidth").includes("variable.other.control-sequence.log.latex"));
+    assert.ok(scopesFor(20, "=").includes("keyword.operator.assignment.log.latex"));
+    assert.ok(scopesFor(20, "597.50787pt").includes("constant.numeric.dimension.log.latex"));
+    assert.ok(scopesFor(21, "footins").includes("variable.other.control-sequence.log.latex"));
     for (const value of ["12.0pt", "4.0pt"]) {
-      expect(scopesFor(21, value)).toContain("constant.numeric.dimension.log.latex");
+      assert.ok(scopesFor(21, value).includes("constant.numeric.dimension.log.latex"));
     }
-    expect(scopesFor(22, "@twocolumnfalse")).toContain("support.function.log.latex");
+    assert.ok(scopesFor(22, "@twocolumnfalse").includes("support.function.log.latex"));
   });
 
   it("claims log and syslog files and disables soft wrap", () => {
-    expect(lumine.grammars.selectGrammar("output.log", "").scopeName).toBe("source.log");
-    expect(lumine.grammars.selectGrammar("messages.syslog", "").scopeName).toBe("source.log");
-    expect(lumine.config.get("editor.softWrap", { scope: [".source.log"] })).toBe(false);
+    assert.equal(lumine.grammars.selectGrammar("output.log", "").scopeName, "source.log");
+    assert.equal(lumine.grammars.selectGrammar("messages.syslog", "").scopeName, "source.log");
+    assert.equal(lumine.config.get("editor.softWrap", { scope: [".source.log"] }), false);
   });
 
-  it("keeps LaTeX line scopes and TODO injection across an incremental Enter", async () => {
-    jasmine.useRealClock();
+  it("keeps LaTeX line scopes and TODO injection across an incremental Enter", async (t) => {
     await lumine.packages.activatePackage("language-todo");
     const editor = await lumine.workspace.open("latex-boundaries.log");
     editor.setGrammar(lumine.grammars.grammarForScopeName("text.log.latex"));
@@ -242,11 +261,11 @@ describe("Log Tree-sitter grammar family", () => {
     try {
       await editor.whenGrammarSettled();
       const mode = editor.getBuffer().getLanguageMode();
-      expect(mode.rootLanguageLayer.queries.parseBoundariesQuery).toBeDefined();
+      assert.notEqual(mode.rootLanguageLayer.queries.parseBoundariesQuery, undefined);
       const calls = [];
       for (const method of ["parse", "parseAsync"]) {
         const original = mode[method].bind(mode);
-        spyOn(mode, method).and.callFake((language, oldTree, ranges, options) => {
+        t.mock.method(mode, method, (language, oldTree, ranges, options) => {
           if (oldTree && language === mode.rootLanguageLayer.language) calls.push(ranges);
           return original(language, oldTree, ranges, options);
         });
@@ -260,28 +279,38 @@ describe("Log Tree-sitter grammar family", () => {
       );
       await editor.whenGrammarSettled();
 
-      expect(calls.length).toBeGreaterThan(0);
-      expect(calls.at(-1).length).toBeGreaterThan(1);
+      assert.ok(calls.length > 0);
+      assert.ok(calls.at(-1).length > 1);
       const root = mode.rootLanguageLayer.tree.rootNode;
-      expect(root.hasError).toBe(false);
-      expect(root.descendantsOfType("paragraph").length).toBe(1);
-      expect(root.descendantsOfType("line").length).toBe(604);
+      assert.equal(root.hasError, false);
+      assert.equal(root.descendantsOfType("paragraph").length, 1);
+      assert.equal(root.descendantsOfType("line").length, 604);
       for (const [row, text] of [
         [1, "al"],
         [2, "pha"],
       ]) {
-        expect(
+        assert.equal(
           editor.getSyntaxNodeAtBufferPosition([row, 0], (node) => node.type === "line").text,
-        ).toBe(text);
+          text,
+        );
       }
-      expect(editor.scopeDescriptorForBufferPosition([0, 24]).getScopesArray()).toContain(
-        "constant.other.version.log.latex",
+      assert.ok(
+        editor
+          .scopeDescriptorForBufferPosition([0, 24])
+          .getScopesArray()
+          .includes("constant.other.version.log.latex"),
       );
-      expect(editor.scopeDescriptorForBufferPosition([602, 0]).getScopesArray()).toContain(
-        "keyword.control.hyphenation.log.latex",
+      assert.ok(
+        editor
+          .scopeDescriptorForBufferPosition([602, 0])
+          .getScopesArray()
+          .includes("keyword.control.hyphenation.log.latex"),
       );
-      expect(editor.scopeDescriptorForBufferPosition([603, 0]).getScopesArray()).toContain(
-        "storage.type.class.todo",
+      assert.ok(
+        editor
+          .scopeDescriptorForBufferPosition([603, 0])
+          .getScopesArray()
+          .includes("storage.type.class.todo"),
       );
     } finally {
       editor.destroy();
@@ -291,9 +320,9 @@ describe("Log Tree-sitter grammar family", () => {
   it("registers an unambiguous injection name for every variant", () => {
     for (const { scopeName, injectionNames } of VARIANTS) {
       const grammar = lumine.grammars.grammarForScopeName(scopeName);
-      expect(grammar.injectionNames).toEqual(injectionNames);
+      assert.deepEqual(grammar.injectionNames, injectionNames);
       for (const name of injectionNames) {
-        expect(lumine.grammars.treeSitterGrammarForLanguageString(name)).toBe(grammar);
+        assert.equal(lumine.grammars.treeSitterGrammarForLanguageString(name), grammar);
       }
     }
   });
@@ -325,8 +354,11 @@ describe("Log Tree-sitter grammar family", () => {
           .includes("storage.type.class.todo"),
       );
 
-      expect(editor.scopeDescriptorForBufferPosition(position).getScopesArray()).toContain(
-        "storage.type.class.todo",
+      assert.ok(
+        editor
+          .scopeDescriptorForBufferPosition(position)
+          .getScopesArray()
+          .includes("storage.type.class.todo"),
       );
     }
   });
@@ -339,9 +371,12 @@ describe("Log Tree-sitter grammar family", () => {
       const languageMode = editor.getBuffer().getLanguageMode();
       await languageMode.ready;
 
-      expect(editor.getGrammar().scopeName).toBe(variant.scopeName);
-      expect(editor.scopeDescriptorForBufferPosition(variant.position).getScopesArray()).toContain(
-        variant.capture,
+      assert.equal(editor.getGrammar().scopeName, variant.scopeName);
+      assert.ok(
+        editor
+          .scopeDescriptorForBufferPosition(variant.position)
+          .getScopesArray()
+          .includes(variant.capture),
       );
     });
   }
@@ -424,24 +459,34 @@ describe("Log Tree-sitter grammar family", () => {
       const languageMode = editor.getBuffer().getLanguageMode();
       await languageMode.ready;
 
-      expect(editor.getGrammar().scopeName).toBe(variant.scopeName);
-      expect(editor.getSyntaxNodeAtBufferPosition([0, 0], (node) => !node.parent).hasError).toBe(
+      assert.equal(editor.getGrammar().scopeName, variant.scopeName);
+      assert.equal(
+        editor.getSyntaxNodeAtBufferPosition([0, 0], (node) => !node.parent).hasError,
         false,
       );
       for (let index = 0; index < tokens.length; index++) {
         const token = tokens[index];
         const row = variant.prefix.length + index;
         const interiorColumn = token.quoted ? 1 : 0;
-        expect(
-          editor.scopeDescriptorForBufferPosition([row, interiorColumn]).getScopesArray(),
-        ).toContain(scopes[token.name]);
+        assert.ok(
+          editor
+            .scopeDescriptorForBufferPosition([row, interiorColumn])
+            .getScopesArray()
+            .includes(scopes[token.name]),
+        );
         if (token.quoted) {
-          expect(editor.scopeDescriptorForBufferPosition([row, 0]).getScopesArray()).toContain(
-            scopes.stringBegin,
+          assert.ok(
+            editor
+              .scopeDescriptorForBufferPosition([row, 0])
+              .getScopesArray()
+              .includes(scopes.stringBegin),
           );
-          expect(
-            editor.scopeDescriptorForBufferPosition([row, token.text.length - 1]).getScopesArray(),
-          ).toContain(scopes.stringEnd);
+          assert.ok(
+            editor
+              .scopeDescriptorForBufferPosition([row, token.text.length - 1])
+              .getScopesArray()
+              .includes(scopes.stringEnd),
+          );
         }
       }
     }
@@ -454,28 +499,30 @@ describe("Log Tree-sitter grammar family", () => {
     const wasmPaths = new Set(
       grammars.map((grammar) => fs.realpathSync(grammar.treeSitterGrammarPath)),
     );
-    const sharedWasmPath = fs.realpathSync(path.join(__dirname, "..", "grammars", "log.wasm"));
+    const sharedWasmPath = fs.realpathSync(path.join(__dirname, "../..", "grammars", "log.wasm"));
     const latexWasmPath = fs.realpathSync(
-      path.join(__dirname, "..", "grammars", "plain-text.wasm"),
+      path.join(__dirname, "../..", "grammars", "plain-text.wasm"),
     );
 
-    expect(wasmPaths).toEqual(new Set([sharedWasmPath, latexWasmPath]));
-    expect(fs.existsSync(sharedWasmPath)).toBe(true);
-    expect(fs.existsSync(latexWasmPath)).toBe(true);
-    expect(
+    assert.deepEqual(wasmPaths, new Set([sharedWasmPath, latexWasmPath]));
+    assert.equal(fs.existsSync(sharedWasmPath), true);
+    assert.equal(fs.existsSync(latexWasmPath), true);
+    assert.equal(
       grammars
         .filter((grammar) => grammar.scopeName !== "text.log.latex")
         .every((grammar) => fs.realpathSync(grammar.treeSitterGrammarPath) === sharedWasmPath),
-    ).toBe(true);
-    expect(
+      true,
+    );
+    assert.equal(
       fs.realpathSync(
         grammars.find((grammar) => grammar.scopeName === "text.log.latex").treeSitterGrammarPath,
       ),
-    ).toBe(latexWasmPath);
+      latexWasmPath,
+    );
     for (const grammar of grammars) {
-      expect(await grammar.getQuery("highlightsQuery")).toBeTruthy();
+      assert.ok(await grammar.getQuery("highlightsQuery"));
     }
     const latex = grammars.find((grammar) => grammar.scopeName === "text.log.latex");
-    expect(await latex.getQuery("parseBoundariesQuery")).toBeTruthy();
+    assert.ok(await latex.getQuery("parseBoundariesQuery"));
   });
 });

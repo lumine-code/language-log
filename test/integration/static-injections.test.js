@@ -1,8 +1,10 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
 
 const packagePath = (name) => {
-  const sibling = path.resolve(__dirname, "..", "..", name);
+  const sibling = path.resolve(__dirname, "../../..", name);
   return fs.existsSync(sibling) ? sibling : name;
 };
 
@@ -30,11 +32,17 @@ describe("Log static annotations", () => {
       await editor.languageMode.ready;
       await editor.languageMode.atGrammarSettlement();
       const layers = editor.languageMode.getAllInjectionLayers();
-      expect(layers.length).toBe(1);
-      expect(layers[0].grammar.scopeName).toBe("text.todo");
-      expect(layers[0].getCurrentRanges().every((range) => range.start.row === 1)).toBe(true);
-      expect(editor.scopeDescriptorForBufferPosition([1, 0]).getScopesArray()).toContain(
-        "storage.type.class.todo",
+      assert.equal(layers.length, 1);
+      assert.equal(layers[0].grammar.scopeName, "text.todo");
+      assert.equal(
+        layers[0].getCurrentRanges().every((range) => range.start.row === 1),
+        true,
+      );
+      assert.ok(
+        editor
+          .scopeDescriptorForBufferPosition([1, 0])
+          .getScopesArray()
+          .includes("storage.type.class.todo"),
       );
     });
   }
