@@ -6,7 +6,7 @@
   "injectionNames": ["sofistik-output"],
   "fileTypes": ["erg", "lst", "prt", "urs"],
   "treeSitter": {
-    "parserSource": "github:lumine-code/tree-sitter-log/sofistik-output#3ab217e3f373b188476f60348489a257a43cfa63",
+    "parserSource": "github:lumine-code/tree-sitter-log/sofistik-output#0024d35b51bca085e8eaf342c99e9d2246db9fa3",
     "wasmBuildTool": "tree-sitter-cli#v0.27.3",
     "grammar": "sofistik-output.wasm",
     "highlightsQuery": "sofistik-output-highlights.scm",

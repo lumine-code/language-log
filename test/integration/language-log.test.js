@@ -204,15 +204,99 @@ describe("Log Tree-sitter grammar family", () => {
     checkTokens("footnote", "constant.character.footnote.sofistik-output", ["¹"]);
     checkTokens("debug", "support.constant.log-level.debug.sofistik-output", ["DEBUG"]);
     checkTokens("year_month_day", "constant.other.date.sofistik-output", ["12/26/26"]);
-    assert.deepEqual(
-      root
-        .descendantsOfType("word")
-        .filter((node) => node.startPosition.row === 1)
-        .map((node) => node.text),
-      lines[1].split(" "),
-    );
+    checkTokens("table_header", "entity.name.section.sofistik-output", [lines[1]]);
     assert.ok(!scopesAt(1, lines[1].indexOf("0")).includes(numeric));
     assert.ok(!scopesAt(3, lines[3].indexOf("-")).includes(numeric));
+  });
+
+  it("distinguishes SOFiSTiK page headers, calculation records and diagnostics", async () => {
+    const lines = [
+      "    CSM - Construction Stage Manager V 2026-8.0   12/26/26   Page:1217",
+      "    Grp Mat h-0 ts CS CS",
+      "    [mm] [d] [kN/(m²*K)] 35 36",
+      "Page:",
+      "123",
+      "   *** Start: Program csm",
+      "   SOFiSTiK 2026-8.0.1041   CSM - CONSTRUCTION STAGE MANAGER",
+      "   Output on file [d] sample.plb",
+      "   Project data base [c] sample.cdb  -  77. access",
+      "   +++ warning no. 101",
+      "   +++ Fehler Nr. 102",
+      "   *** Stop : Program csm",
+      "   1 +PROG ASE",
+      "   Ordinary warning text",
+    ];
+    const editor = await lumine.workspace.open("report.prt");
+    editor.setText(lines.join("\r\n"));
+    await editor.whenGrammarSettled();
+    assert.equal(editor.getGrammar().scopeName, "text.sofistik-output");
+    const check = (row, value, name, expected = true) => {
+      const start = lines[row].indexOf(value);
+      assert.notEqual(start, -1);
+      for (let column = start; column < start + value.length; column++) {
+        const scopes = editor.scopeDescriptorForBufferPosition([row, column]).getScopesArray();
+        assert.equal(scopes.includes(name + ".sofistik-output"), expected, value + " " + name);
+      }
+    };
+    check(0, "CSM", "support.class");
+    check(0, "2026-8.0", "constant.other.version");
+    check(0, "Page:", "keyword.other.page");
+    check(0, "1217", "constant.numeric.page-number");
+    check(1, "Grp Mat h-0 ts CS CS", "entity.name.section");
+    check(2, "[kN/(m²*K)]", "keyword.other.unit");
+    check(4, "123", "constant.numeric.page-number", false);
+    check(5, "csm", "support.class");
+    check(6, "CSM", "support.class");
+    check(7, "[d] sample.plb", "string.unquoted.filename");
+    check(7, "[d]", "keyword.other.unit", false);
+    check(8, "[c] sample.cdb", "string.unquoted.filename");
+    check(8, "77.", "constant.numeric");
+    check(9, "+++ warning", "invalid.deprecated");
+    check(10, "+++ Fehler", "invalid.illegal");
+    check(11, "csm", "support.class");
+    check(12, "ASE", "support.class");
+    check(13, "warning", "invalid.deprecated", false);
+  });
+
+  it("reuses unchanged SOFiSTiK table rows after a cell edit", async () => {
+    const editor = await lumine.workspace.open("large.lst");
+    const rows = 2048;
+    const row = "  64  3  75.0  3  -  -  -156. -77.6 -41.5 -35.7".repeat(3);
+    editor.setText((row + "\r\n").repeat(rows) + "Page:42");
+    await editor.whenGrammarSettled();
+    const mode = editor.getBuffer().getLanguageMode();
+    const parser = mode.getOrCreateParserForLanguage(mode.rootLanguageLayer.language);
+    let steps = 0;
+    const column = row.indexOf("156.");
+    parser.setLogger((message) => {
+      if (message.startsWith("process ")) steps++;
+    });
+    try {
+      editor.setTextInBufferRange(
+        [
+          [rows - 3, column],
+          [rows - 3, column + 1],
+        ],
+        "2",
+      );
+      await editor.whenGrammarSettled();
+    } finally {
+      parser.setLogger(null);
+    }
+    assert.ok(steps > 0 && steps < rows / 2, steps + " parser steps for " + rows + " rows");
+    assert.equal(mode.rootLanguageLayer.tree.rootNode.hasError, false);
+    assert.equal(
+      editor.getSyntaxNodeAtBufferPosition([rows - 3, column], (node) => node.type === "number")
+        .text,
+      "-256.",
+    );
+    assert.ok(
+      editor
+        .scopeDescriptorForBufferPosition([rows, 5])
+        .getScopesArray()
+        .includes("constant.numeric.page-number.sofistik-output"),
+    );
+    editor.destroy();
   });
 
   it("preserves the short debug tag in generic logs", async () => {
