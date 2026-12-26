@@ -16,7 +16,7 @@
 ((program_marker) . (word) @support.class.sofistik-output
   (#match? @support.class.sofistik-output "^[A-Za-z][A-Za-z0-9_]{1,15}$")
   (#not-match? @support.class.sofistik-output "^(?:Calculation|Berechnung)$"))
-((version) . (word) @support.class.sofistik-output . "-"
+((version) . (word) @support.class.sofistik-output . ["-" "*"]
   (#match? @support.class.sofistik-output "^[A-Z][A-Z0-9_]{1,15}$"))
 ((program_banner) @support.class.sofistik-output
   (#set! adjust.startAndEndAroundFirstMatchOf "^[A-Z][A-Z0-9_]+"))
@@ -27,6 +27,8 @@
 (page_number) @constant.numeric.page-number.sofistik-output
 ((table_header) @entity.name.section.sofistik-output
   (#is? test.firstTextOnRow))
+((line . (word) @keyword.other.status.sofistik-output . (number) . (word))
+  (#any-of? @keyword.other.status.sofistik-output "Iteration" "Workspace"))
 ((report_file) @string.unquoted.filename.sofistik-output
   (#set! adjust.startAfterFirstMatchOf "^(?:Output on file|Project data base)\\s+"))
 

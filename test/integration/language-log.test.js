@@ -258,6 +258,42 @@ describe("Log Tree-sitter grammar family", () => {
     check(13, "warning", "invalid.deprecated", false);
   });
 
+  it("keeps module banners and table labels separate from adjacent result cells", async () => {
+    const labels = [
+      "NODE     Act          LC Designation                      factor        UX",
+      "Grp    TotLength   Max.Length    TotVolume      TotMass      Surface Designation",
+      "Mat    TotArea     TotVolume     TotMass Designation",
+      "SNo  TotLength TotArea TotVolume TotMass As-Flex. As-Shear Designation",
+      "percentage  elements  *loadcases       total   iterations",
+    ];
+    const editor = await lumine.workspace.open("results.erg");
+    const rows = [
+      ...labels,
+      "SOFiSTiK 2026-8.0.1041    TEMPLATE * GENERAL REMARKS",
+      "SOFiSTiK 2026-8.0.1041    AQUA - GENERAL SECTIONS",
+      "Iteration  1 Residual  0.1  energy  0.2",
+      "Workspace  12 Megabyte",
+      "NODE 15 0.1 0.2",
+    ];
+    editor.setText(rows.join("\n"));
+    await editor.whenGrammarSettled();
+    const scopes = (row, column) =>
+      editor.scopeDescriptorForBufferPosition([row, column]).getScopesArray();
+    for (const [row, label] of labels.entries()) {
+      assert.ok(scopes(row, 0).includes("entity.name.section.sofistik-output"));
+      assert.ok(scopes(row, label.length - 1).includes("entity.name.section.sofistik-output"));
+    }
+    assert.ok(scopes(5, rows[5].indexOf("TEMPLATE")).includes("support.class.sofistik-output"));
+    assert.ok(scopes(6, rows[6].indexOf("AQUA")).includes("support.class.sofistik-output"));
+    for (const row of [7, 8]) {
+      assert.ok(scopes(row, 0).includes("keyword.other.status.sofistik-output"));
+      assert.ok(scopes(row, rows[row].indexOf("1")).includes("constant.numeric.sofistik-output"));
+    }
+    assert.ok(!scopes(9, 0).includes("entity.name.section.sofistik-output"));
+    assert.ok(scopes(9, 5).includes("constant.numeric.sofistik-output"));
+    editor.destroy();
+  });
+
   it("reuses unchanged SOFiSTiK table rows after a cell edit", async () => {
     const editor = await lumine.workspace.open("large.lst");
     const rows = 2048;
