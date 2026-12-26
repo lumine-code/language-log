@@ -294,6 +294,50 @@ describe("Log Tree-sitter grammar family", () => {
     editor.destroy();
   });
 
+  it("keeps initial SOFiSTiK table construction compact across the inline field limit", async () => {
+    const editor = await lumine.workspace.open("initial.lst");
+    try {
+      await editor.whenGrammarSettled();
+      const mode = editor.getBuffer().getLanguageMode();
+      const parser = mode.getOrCreateParserForLanguage(mode.rootLanguageLayer.language);
+      const count = 128;
+      const row = "  64  3   75.0    3    -    -   -156. -77.6 -41.5 -35.7\n";
+      let reductions = 0;
+      // Tree-sitter reports a reduction for each internal node, including
+      // hidden repetitions which are absent from the exposed syntax tree.
+      parser.setLogger((message) => {
+        if (message.startsWith("reduce ")) reductions++;
+      });
+      try {
+        editor.setText(row.repeat(count));
+        await editor.whenGrammarSettled();
+      } finally {
+        parser.setLogger(null);
+      }
+      assert.ok(reductions > 0 && reductions < count * 4, reductions + " reductions");
+      assert.equal(
+        mode.rootLanguageLayer.tree.rootNode.descendantsOfType("number").length,
+        count * 8,
+      );
+
+      const widths = [15, 16, 17, 24, 25, 64];
+      editor.setText(widths.map((width) => "1 ".repeat(width - 1) + "-156.[mm]").join("\r\n"));
+      await editor.whenGrammarSettled();
+      const root = mode.rootLanguageLayer.tree.rootNode;
+      assert.equal(root.hasError, false);
+      const lines = root.descendantsOfType("line");
+      assert.equal(lines.length, widths.length);
+      for (const [index, line] of lines.entries()) {
+        const numbers = line.descendantsOfType("number");
+        assert.equal(numbers.length, widths[index]);
+        assert.equal(numbers.at(-1).text, "-156.");
+        assert.equal(line.lastNamedChild.text, "[mm]");
+      }
+    } finally {
+      editor.destroy();
+    }
+  });
+
   it("reuses unchanged SOFiSTiK table rows after a cell edit", async () => {
     const editor = await lumine.workspace.open("large.lst");
     const rows = 2048;
